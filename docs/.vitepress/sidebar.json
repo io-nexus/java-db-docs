@@ -143,6 +143,10 @@
         "link": "/query-resources"
       },
       {
+        "text": "JDBC 分块压缩与读取",
+        "link": "/jdbc-zlib-chunks"
+      },
+      {
         "text": "Row 展示转换与表格导出",
         "link": "/row-presentation"
       },

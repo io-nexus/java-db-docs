@@ -22,14 +22,14 @@
     <dependency>
         <groupId>nexus.io</groupId>
         <artifactId>java-db</artifactId>
-        <version>1.6.2</version>
+        <version>1.6.3</version>
     </dependency>
 
     <!-- PostgreSQL 驱动 -->
     <dependency>
         <groupId>org.postgresql</groupId>
         <artifactId>postgresql</artifactId>
-        <version>42.5.0</version>>
+        <version>42.5.0</version>
     </dependency>
 
     <!-- HikariCP 数据库连接池 -->

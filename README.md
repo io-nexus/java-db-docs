@@ -3,6 +3,7 @@
 java-db 使用文档：Db、Row、ActiveRecord、事务、SQL 模板与多数据源。
 
 - 文档站：https://java-db.io.nexus/
+- 1.6.3 新增：[JDBC 分块压缩与读取](docs/jdbc-zlib-chunks.md)（含 SQLite 内存库示例）
 - 项目源码：https://github.com/io-nexus/java-db
 - 拆分自 [tio-boot-docs](https://github.com/io-nexus/tio-boot-docs)
 

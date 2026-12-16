@@ -44,6 +44,8 @@
 
 - [查询资源自动管理](./query-resources.md)
 
+- [JDBC 分块压缩与读取](./jdbc-zlib-chunks.md)：从 java-db 1.6.3 起，用 `JdbcZlibChunks` 将大文件或长文本压缩成多行 BLOB，并按序还原。
+
 - [Row 展示转换与表格导出](./row-presentation.md)
 
 - [支付回执与权益事务](33_支付回执与权益事务.md)：收款去重、权益原子授予、退款状态与本金覆盖。

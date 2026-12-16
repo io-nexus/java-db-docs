@@ -19,6 +19,8 @@ public class BinaryQueryExample {
 
 `queryListBytes` 面向单列二进制结果，每行通过 JDBC `getBytes` 读取，SQL NULL 保留为 `null`。多列结果应选择适合其结构的查询方法。
 
+如果多行 BLOB 合起来才是一份压缩内容，可以用 [JdbcZlibChunks](./jdbc-zlib-chunks.md) 边读边解压，不必先取回整个列表。这个工具直接使用调用方传入的结果集，读完流后仍由调用方关闭结果集和语句。
+
 查询入口统一管理参数绑定、执行和结果读取阶段的资源，按 ResultSet、PreparedStatement 的顺序完成清理。业务代码可以专注于查询与数据处理，资源清理覆盖正常返回和异常退出。
 
 接收 `Config`、`Connection` 的底层重载不会关闭调用方传入的连接。常用的不带连接参数的入口由配置管理连接归还；事务中的查询保留线程绑定连接，交给外层事务完成提交、回滚和释放。
