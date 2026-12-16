@@ -25,6 +25,8 @@ public class BinaryQueryExample {
 
 接收 `Config`、`Connection` 的底层重载不会关闭调用方传入的连接。常用的不带连接参数的入口由配置管理连接归还；事务中的查询保留线程绑定连接，交给外层事务完成提交、回滚和释放。
 
+如果写入频繁且数据库本身只能串行写入，可用 [JdbcSingleWriter](./jdbc-single-writer.md) 在多次回调之间复用一条写连接。它不接管查询连接或外部事务。
+
 ## 保留异常原因
 
 SQL 操作失败时通过 `ActiveRecordException` 保留原因。若读取本身失败，同时关闭结果集或语句也失败，读取异常仍是主要原因，关闭异常作为其 suppressed exceptions 保存，便于同时定位查询和清理过程。

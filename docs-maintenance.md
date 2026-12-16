@@ -1,5 +1,10 @@
 # 文档维护记录
 
+## 2026-12-16：JDBC 单写连接
+
+- 对照 [java-db `36b7807`](https://github.com/io-nexus/java-db/commit/36b78075b8bb84d9e0535a778ec5d32e6c4e0323) 新增 `docs/jdbc-single-writer.md`，说明串行范围、事务失败、关闭和 WAL 备份。从首页、静态侧栏和查询资源页链接到教程。注明早期 1.6.3 制品不含此类。
+- 直接提取教程里的 `WriterExample.java`，用 JDK 8 和代理实装的 java-db、SQLite JDBC 运行，输出 `OK: 2 records`。`pnpm run docs:build` 通过；检查了构建 HTML 的示例代码、三个正文锚点、依赖链接和导航，以及站点地图、两份 LLM 文本、AI 索引、分段和单页 Markdown。
+
 ## 2026-12-16：java-db 1.6.3 与 JDBC 分块读写
 
 - 按 [java-db `7f5cffb`](https://github.com/io-nexus/java-db/commit/7f5cffb59f847f37e18ee256feddd09188a644ef) 更新快速开始、入门、数据源和 Enjoy 示例的 Maven 版本。新增 `docs/jdbc-zlib-chunks.md`，从首页、侧栏、快速开始和查询资源页链接到教程。保留本站现有的扁平路径和静态侧栏。

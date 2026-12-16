@@ -147,6 +147,10 @@
         "link": "/jdbc-zlib-chunks"
       },
       {
+        "text": "复用一条 JDBC 写连接",
+        "link": "/jdbc-single-writer"
+      },
+      {
         "text": "Row 展示转换与表格导出",
         "link": "/row-presentation"
       },
