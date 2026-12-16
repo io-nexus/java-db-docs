@@ -23,7 +23,7 @@
 </dependencies>
 ```
 
-如果 Maven 还不能解析 `nexus.io:java-db:1.6.3`，在 [java-db 1.6.3 源码](https://github.com/io-nexus/java-db/tree/7f5cffb59f847f37e18ee256feddd09188a644ef)根目录用 JDK 8 执行以下命令，再回到应用项目构建：
+如果 Maven 还不能解析 `nexus.io:java-db:1.6.3`，或已有同版本制品缺少四参数 `inserts`，在 [java-db 1.6.3 源码](https://github.com/io-nexus/java-db/tree/ffae397de7ed81d8ec847a33ad6c31c01979e816)根目录用 JDK 8 执行以下命令，再回到应用项目构建：
 
 ```bash
 mvn install -Dgpg.skip -Dtest=JdbcZlibChunksTest
@@ -116,10 +116,30 @@ public class ChunkExample {
 2. `deflate` 借用传入的非空缓冲区。示例中，除最后一块外，每行保存 65,536 个**压缩后**的字节。这不是原文长度上限。直到压缩流关闭后才能复用缓冲区。
 3. `save` 返回前，`try` 语句会关闭压缩流并写完尾块。不要在流尚未关闭时提交。若还有主记录，应与所有分块共用同一连接和事务；写入或关闭失败时一起回滚。示例使用 `INSERT`，不会自动覆盖已有的 `id`。
 
+## 本地 SQLite：避免大尾块的数组复制
+
+普通三参数版只把有效字节交给驱动。较新的 `inserts(insert, 2, 3, 4)` 还绑定有效字节数，适合在**可信本地 SQLite 和专用缓冲区**中减少大尾块的 Java 数组复制。某些早期 1.6.3 制品没有此重载，请先从包含该方法的源码安装。不要用于远程数据库、记录绑定内容的驱动或可能夹带其他请求数据的缓冲区：驱动可能看到整个数组，而不仅是最终保存的字节。
+
+将上面 `save` 方法内的 SQL 和绑定一起替换。`?3` 是 BLOB，`?4` 是有效字节数，重复引用的 `?3` 只绑定一次。完整数组直接保存，未写满时由 SQLite 截取有效前缀。**不要只改 Java 调用而沿用原 SQL。**
+
+```java
+String sql = "INSERT INTO parts(id, seq, data) VALUES(?1,?2,"
+    + "CASE WHEN length(?3)=?4 THEN ?3 ELSE substr(?3,1,?4) END)";
+try (PreparedStatement insert = db.prepareStatement(sql)) {
+  insert.setString(1, id);
+  OutputStream rows = JdbcZlibChunks.inserts(insert, 2, 3, 4);
+  try (OutputStream out = JdbcZlibChunks.deflate(rows, new byte[65536])) {
+    copy(source, out);
+  }
+}
+```
+
+对于这里的 64 KiB 缓冲区，偏移为零、长度至少 8 KiB 的尾块可直接绑定原数组。小尾块或非零偏移仍使用精确长度的副本。分块序号、存储格式和读取方法不变，无需迁移历史记录。
+
 ## 读取：读到末尾才能验证完整性
 
 `inflate(rows)` 接收**尚未调用 `next()`** 的结果集。查询只返回一组数据，第一列是序号、第二列是 BLOB，并按序号升序排列。保持结果集打开，直到输入流读取完毕并关闭。工具不会替调用方关闭 JDBC 资源。
 
 读取时遇到缺号、空块、截断、损坏的 zlib 数据或流结束后的多余数据会抛出 `IOException`。没有查询到任何行也会报错，不能把它当成空文件；空文件经过压缩仍有合法的 zlib 数据。只读前缀就关闭流，不能证明剩余内容完整。若不允许留下部分文件，先写到临时文件，完整读到 `-1` 并关闭输出流后再替换目标文件。
 
-实现见 [`JdbcZlibChunks.java` 第 22–118 行](https://github.com/io-nexus/java-db/blob/7f5cffb59f847f37e18ee256feddd09188a644ef/src/main/java/nexus/io/db/utils/JdbcZlibChunks.java#L22-L118)。空输入、多行读写、损坏数据和回滚示例见 [`JdbcZlibChunksTest.java` 第 50–128 行](https://github.com/io-nexus/java-db/blob/7f5cffb59f847f37e18ee256feddd09188a644ef/src/test/java/nexus/io/db/utils/JdbcZlibChunksTest.java#L50-L128)。
+实现见 [`JdbcZlibChunks.java` 第 22–131 行](https://github.com/io-nexus/java-db/blob/ffae397de7ed81d8ec847a33ad6c31c01979e816/src/main/java/nexus/io/db/utils/JdbcZlibChunks.java#L22-L131)。空输入、多行读写、损坏数据、有效前缀和回滚示例见 [`JdbcZlibChunksTest.java` 第 50–153 行](https://github.com/io-nexus/java-db/blob/ffae397de7ed81d8ec847a33ad6c31c01979e816/src/test/java/nexus/io/db/utils/JdbcZlibChunksTest.java#L50-L153)。

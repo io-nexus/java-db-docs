@@ -1,5 +1,10 @@
 # 文档维护记录
 
+## 2026-12-17：本地 SQLite 压缩尾块
+
+- 按 [java-db `ffae397`](https://github.com/io-nexus/java-db/commit/ffae397de7ed81d8ec847a33ad6c31c01979e816) 补充 `docs/jdbc-zlib-chunks.md`。说明四参数 `inserts` 对应的 SQL、可信本地驱动与专用缓冲区要求，以及同版本旧制品的区别。原三参数示例不变。
+- `pnpm run docs:build` 通过。从正文提取两种写法，用 JDK 8、java-db 和 SQLite JDBC 3.46.1.0 分别编译运行，逐字节对照均输出 `OK: 150000 bytes`。构建 HTML、单页 Markdown、`llms-full.txt` 和 AI 分段均含新增绑定及 SQL。
+
 ## 2026-12-16：JDBC 单写连接
 
 - 对照 [java-db `36b7807`](https://github.com/io-nexus/java-db/commit/36b78075b8bb84d9e0535a778ec5d32e6c4e0323) 新增 `docs/jdbc-single-writer.md`，说明串行范围、事务失败、关闭和 WAL 备份。从首页、静态侧栏和查询资源页链接到教程。注明早期 1.6.3 制品不含此类。
