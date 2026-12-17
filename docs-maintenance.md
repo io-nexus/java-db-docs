@@ -1,5 +1,10 @@
 # 文档维护记录
 
+## 2026-12-17：在单写连接外预压缩
+
+- `docs/jdbc-zlib-chunks.md` 补充 `JdbcZlibChunks.stage` 的事务边界、尾块借用期限、并发和输入大小限制，说明早期同版本制品不包含该方法。
+- `pnpm run docs:build` 通过。提取新示例并合入页面的 `ChunkExample`，用 JDK 8、当前 java-db 和 SQLite JDBC 3.46.1.0 运行得到 `OK: 150000 bytes`。HTML、单页 Markdown、`llms-full.txt` 和 AI 分段均包含 `stage` 与 `writeTo`。
+
 ## 2026-12-17：本地 SQLite 压缩尾块
 
 - 按 [java-db `ffae397`](https://github.com/io-nexus/java-db/commit/ffae397de7ed81d8ec847a33ad6c31c01979e816) 补充 `docs/jdbc-zlib-chunks.md`。说明四参数 `inserts` 对应的 SQL、可信本地驱动与专用缓冲区要求，以及同版本旧制品的区别。原三参数示例不变。

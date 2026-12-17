@@ -136,6 +136,33 @@ try (PreparedStatement insert = db.prepareStatement(sql)) {
 
 对于这里的 64 KiB 缓冲区，偏移为零、长度至少 8 KiB 的尾块可直接绑定原数组。小尾块或非零偏移仍使用精确长度的副本。分块序号、存储格式和读取方法不变，无需迁移历史记录。
 
+## 单写连接：在获取写锁前压缩
+
+多个线程共用 [JdbcSingleWriter](./jdbc-single-writer) 时，如果在 `execute` 内压缩正文，其他写入就得等压缩结束。对**大小和同时处理数量都有上限**的数据，可以先调用 `JdbcZlibChunks.stage`。它在当前线程完成压缩，不开启事务，也不执行 SQL。`writeTo` 才把各块交给 `inserts`。如果读取源数据失败，`stage` 会直接抛出异常。
+
+此方法需要包含 `JdbcZlibChunks.stage` 的新版源码（`src/main/java/nexus/io/db/utils/JdbcZlibChunks.java`）；上文链接的 `ffae397` 及更早的 1.6.3 制品没有该方法。请在包含它的 java-db 源码根目录用 JDK 8 执行 `mvn install -Dgpg.skip -Dtest=JdbcZlibChunksTest,JdbcSingleWriterTest`。
+
+在上面的 `ChunkExample.main` 中，将 `db.setAutoCommit(false);` 到 `catch` 块结束的部分替换为以下代码。若使用单写连接，把 `stage` 放在 `writer.execute` 之前，把事务和 `writeTo` 放在回调内。
+
+```java
+byte[] scratch = new byte[65536];
+JdbcZlibChunks.Writer staged = JdbcZlibChunks.stage(scratch, out -> out.write(original));
+db.setAutoCommit(false);
+try {
+  try (PreparedStatement insert = db.prepareStatement("INSERT INTO parts VALUES (?,?,?)")) {
+    insert.setString(1, "demo");
+    staged.writeTo(JdbcZlibChunks.inserts(insert, 2, 3));
+  }
+  db.commit();
+  db.setAutoCommit(true);
+} catch (Exception failure) {
+  db.rollback();
+  throw failure;
+}
+```
+
+每个完整压缩块会留一份内存副本，最后一个未写满的块直接借用 `scratch`。**直到写完都不能覆盖、归还或共享这个数组**。缓冲区大小只决定分块大小，不限制总内存。对大文件、未知长度的流或并发过多的情况，用前面的 `deflate` 直接写库，不要把所有压缩结果排队留在内存中。
+
 ## 读取：读到末尾才能验证完整性
 
 `inflate(rows)` 接收**尚未调用 `next()`** 的结果集。查询只返回一组数据，第一列是序号、第二列是 BLOB，并按序号升序排列。保持结果集打开，直到输入流读取完毕并关闭。工具不会替调用方关闭 JDBC 资源。
